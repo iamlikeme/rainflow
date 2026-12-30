@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- (#55) Numpy integers wrapped around on overflow, so `reversals`,
+  `extract_cycles` and `count_cycles` returned wrong results for numpy
+  integer arrays. Numpy integers are now converted to `int`, also in
+  the returned values.
+
 ## [3.3.0] - 2026-11-24
 
 ### Changed

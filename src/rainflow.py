@@ -5,6 +5,7 @@ according to section 5.4.4 in ASTM E1049-85 (2011).
 """
 from __future__ import division
 from collections import deque, defaultdict
+from numbers import Integral
 import math
 
 __version__ = "3.3.0"
@@ -18,6 +19,12 @@ def _get_round_function(ndigits=None):
         def func(x):
             return round(x, ndigits)
     return func
+
+
+def _to_int(x):
+    # Numpy integers have a fixed width and wrap around on overflow,
+    # Python integers do not. Other numbers are returned unchanged.
+    return int(x) if isinstance(x, Integral) else x
 
 
 def reversals(series):
@@ -36,7 +43,7 @@ def reversals(series):
     ------
     Reversal points as tuples (index, value).
     """
-    series = iter(series)
+    series = map(_to_int, series)
 
     x_last, x = next(series, None), next(series, None)
     if x_last is None or x is None:
@@ -149,9 +156,14 @@ def count_cycles(series, ndigits=None, nbins=None, binsize=None):
     )
 
     if nbins is not None:
-        binsize = (max(series) - min(series)) / nbins
+        binsize = _to_int(max(series)) - _to_int(min(series))
+        if isinstance(binsize, int):
+            # Not for floats: float32 / np.int64 is float64, float32 / int not
+            nbins = _to_int(nbins)
+        binsize = binsize / nbins
 
     if binsize is not None:
+        binsize = _to_int(binsize)
         nmax = 0
         for rng, count in cycles:
             quotient = rng / binsize

@@ -323,3 +323,44 @@ def test_num_bins():
     nbins = 100
     result = rainflow.count_cycles(series, nbins=nbins)
     assert len(result) == nbins
+
+
+@pytest.mark.parametrize(
+    "dtype",
+    ["int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64"],
+)
+def test_numpy_integers_do_not_overflow(dtype):
+    # Issue #55: numpy integers have a fixed width and wrap around on overflow.
+    np = pytest.importorskip("numpy")
+    low, high = int(np.iinfo(dtype).min), int(np.iinfo(dtype).max)
+    step = (high - low) // 10
+    series = [low + step * (x + 5) for x in TEST_CASE_1[0]]
+    array = np.array(series, dtype=dtype)
+    cycles = list(rainflow.extract_cycles(series))
+
+    for numpy_series in (array, list(array)):
+        assert list(rainflow.extract_cycles(numpy_series)) == cycles
+        for kwargs in ({}, {"ndigits": -1}, {"nbins": 5}, {"binsize": step}):
+            result = rainflow.count_cycles(numpy_series, **kwargs)
+            assert result == rainflow.count_cycles(series, **kwargs)
+
+    # Numpy integers given as nbins and binsize must not overflow either
+    result = rainflow.count_cycles(array, nbins=np.int8(5))
+    assert result == rainflow.count_cycles(series, nbins=5)
+    result = rainflow.count_cycles(array, binsize=array.dtype.type(step))
+    assert result == rainflow.count_cycles(series, binsize=step)
+
+
+def test_float32_series_with_numpy_integer_nbins():
+    np = pytest.importorskip("numpy")
+    series = np.array([133.5, 194.6, 166.4, -71.1], dtype="float32")
+    result = rainflow.count_cycles(series, nbins=np.int64(31))
+    assert len(result) == 31
+    assert result[-1][0] == pytest.approx(265.7)
+
+
+def test_float_series_with_numpy_integer_binsize():
+    np = pytest.importorskip("numpy")
+    series = [0.0, 300.0, -300.0]
+    result = rainflow.count_cycles(series, binsize=np.int8(100))
+    assert result == rainflow.count_cycles(series, binsize=100)
