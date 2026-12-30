@@ -349,3 +349,18 @@ def test_numpy_integers_do_not_overflow(dtype):
     assert result == rainflow.count_cycles(series, nbins=5)
     result = rainflow.count_cycles(array, binsize=array.dtype.type(step))
     assert result == rainflow.count_cycles(series, binsize=step)
+
+
+def test_float32_series_with_numpy_integer_nbins():
+    np = pytest.importorskip("numpy")
+    series = np.array([133.5, 194.6, 166.4, -71.1], dtype="float32")
+    result = rainflow.count_cycles(series, nbins=np.int64(31))
+    assert len(result) == 31
+    assert result[-1][0] == pytest.approx(265.7)
+
+
+def test_float_series_with_numpy_integer_binsize():
+    np = pytest.importorskip("numpy")
+    series = [0.0, 300.0, -300.0]
+    result = rainflow.count_cycles(series, binsize=np.int8(100))
+    assert result == rainflow.count_cycles(series, binsize=100)

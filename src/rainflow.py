@@ -156,8 +156,11 @@ def count_cycles(series, ndigits=None, nbins=None, binsize=None):
     )
 
     if nbins is not None:
-        nbins = _to_int(nbins)
-        binsize = (_to_int(max(series)) - _to_int(min(series))) / nbins
+        binsize = _to_int(max(series)) - _to_int(min(series))
+        if isinstance(binsize, int):
+            # Not for floats: float32 / np.int64 is float64, float32 / int not
+            nbins = _to_int(nbins)
+        binsize = binsize / nbins
 
     if binsize is not None:
         binsize = _to_int(binsize)
